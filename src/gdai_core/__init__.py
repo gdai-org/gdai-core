@@ -1,4 +1,4 @@
-"""Cross-cutting mechanics shared by GD.AI services.
+"""Cross-cutting mechanics shared by Gdai services.
 
 Interfaces at the seams where services legitimately differ; concrete logic where
 they must not. What this package deliberately does not hold is domain: no

@@ -1,6 +1,6 @@
 # gdai-core
 
-Cross-cutting mechanics shared by GD.AI services: HTTP client, error taxonomy,
+Cross-cutting mechanics shared by Gdai services: HTTP client, error taxonomy,
 correlation id, logging, health and settings.
 
 Design and rationale: [lq-api#115](https://github.com/GD-Artifical-Inteligence/lq-api/issues/115).
