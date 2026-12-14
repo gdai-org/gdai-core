@@ -30,6 +30,12 @@ from gdai_core.holidays import (
     brazilian_holidays_between,
     easter_sunday,
 )
+from gdai_core.model_privacy import (
+    ModelOutsidePolicy,
+    ensure_allowed_model,
+    is_allowed_model,
+    provider_preferences,
+)
 from gdai_core.policy import RequestPolicy
 from gdai_core.response import Response
 from gdai_core.settings import ServiceSettings
@@ -45,6 +51,7 @@ __all__ = [
     "HolidayScope",
     "HttpxTransport",
     "InvalidHolidayRange",
+    "ModelOutsidePolicy",
     "ProbeResult",
     "RawResponse",
     "Request",
@@ -64,4 +71,7 @@ __all__ = [
     "brazilian_holidays",
     "brazilian_holidays_between",
     "easter_sunday",
+    "ensure_allowed_model",
+    "is_allowed_model",
+    "provider_preferences",
 ]

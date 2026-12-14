@@ -124,6 +124,26 @@ for holiday in brazilian_holidays_between(date(2026, 2, 1), date(2026, 6, 30), s
 Municipal holidays are out: they are thousands, and a company adds its own city's days as its days off.
 The state table lives in `holidays.py`, `STATE_FIXED_HOLIDAYS`; a correction there is a minor release.
 
+## AI models and hosts (ADR-0114)
+
+`gdai_core.model_privacy` is the single list of the AI models Gdai may call and the hosts that may
+run them, so a Google user's data never reaches a host that trains on it.
+
+- `ALLOWED_MODEL_AUTHORS`: makers whose models a company may pick (OpenRouter author slugs).
+- `APPROVED_HOSTS` and `BLOCKED_HOSTS`: OpenRouter provider slugs that may and may not serve them.
+- `ensure_allowed_model(model_id)` raises `ModelOutsidePolicy` for `:free` models and makers
+  outside the list.
+- `provider_preferences()` is the `provider` block every OpenRouter request carries:
+  `data_collection: deny`, `only` the approved hosts, `ignore` the blocked ones and fallbacks
+  only among the approved ones. `zero_data_retention=True` adds `zdr: true`.
+- `approved_hosts_among(tags)` keeps the approved hosts from a model's endpoint tags
+  (`GET /api/v1/models/{id}/endpoints`), used by the catalog to hide models without one.
+- `auto_router_plugin(models)` limits `openrouter/auto` to the given models, or to the allowed
+  makers when none is given.
+
+Changing a list here is a policy change: it goes with the privacy policy text and a new release
+that every service calling a model picks up.
+
 ## Development
 
 ```bash
