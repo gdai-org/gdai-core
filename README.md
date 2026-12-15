@@ -126,23 +126,26 @@ The state table lives in `holidays.py`, `STATE_FIXED_HOLIDAYS`; a correction the
 
 ## AI models and hosts (ADR-0114)
 
-`gdai_core.model_privacy` is the single list of the AI models Gdai may call and the hosts that may
-run them, so a Google user's data never reaches a host that trains on it.
+`gdai_core.model_privacy` decides which AI models Gdai may call and which hosts may run them, so a
+Google user's data never reaches a host that trains on it. The lists are edited in the admin and
+stored by credits-api (`GET /v1/model-privacy-policy`); this package only applies them.
 
-- `ALLOWED_MODEL_AUTHORS`: makers whose models a company may pick (OpenRouter author slugs).
-- `APPROVED_HOSTS` and `BLOCKED_HOSTS`: OpenRouter provider slugs that may and may not serve them.
-- `ensure_allowed_model(model_id)` raises `ModelOutsidePolicy` for `:free` models and makers
-  outside the list.
-- `provider_preferences()` is the `provider` block every OpenRouter request carries:
-  `data_collection: deny`, `only` the approved hosts, `ignore` the blocked ones and fallbacks
-  only among the approved ones. `zero_data_retention=True` adds `zdr: true`.
-- `approved_hosts_among(tags)` keeps the approved hosts from a model's endpoint tags
-  (`GET /api/v1/models/{id}/endpoints`), used by the catalog to hide models without one.
-- `auto_router_plugin(models)` limits `openrouter/auto` to the given models, or to the allowed
-  makers when none is given.
-
-Changing a list here is a policy change: it goes with the privacy policy text and a new release
-that every service calling a model picks up.
+- `ModelPrivacyPolicy`: the makers a company may pick (OpenRouter author slugs), the approved and
+  blocked hosts (OpenRouter provider slugs) and `zero_data_retention`. `from_payload` refuses an
+  empty maker or host list, a host both approved and blocked and a malformed slug.
+- `DEFAULT_MODEL_PRIVACY_POLICY` holds the lists of ADR-0114. It is what credits-api seeds and
+  what a service applies before it has read the stored policy.
+- `ModelPrivacyPolicyReader(client)` reads the stored policy through a `ServiceClient` to
+  credits-api and keeps it for 60 seconds. When credits-api fails or answers an invalid policy it
+  keeps the last one read. `latest()` gives that policy without a call.
+- Every function takes the policy as its last argument, defaulting to the ADR-0114 lists:
+  `ensure_allowed_model(model_id, policy)` raises `ModelOutsidePolicy` for `:free` models and
+  makers outside the list; `provider_preferences(policy)` is the `provider` block every OpenRouter
+  request carries (`data_collection: deny`, `only` the approved hosts, `ignore` the blocked ones,
+  fallbacks only among the approved ones and `zdr: true` when the policy asks);
+  `approved_hosts_among(tags, policy)` keeps the approved hosts from a model's endpoint tags;
+  `auto_router_plugin(models, policy)` limits `openrouter/auto` to the given models or to the
+  allowed makers.
 
 ## Development
 
