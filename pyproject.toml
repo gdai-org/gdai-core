@@ -1,6 +1,6 @@
 [project]
 name = "gdai-core"
-version = "0.3.0"
+version = "0.3.1"
 description = "Cross-cutting mechanics shared by Gdai services: HTTP client, error taxonomy, logging, health and settings."
 requires-python = ">=3.12"
 dependencies = [

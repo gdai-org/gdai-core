@@ -4,10 +4,34 @@ Exists so `gdai-core` can be tested without a live server: tests swap in a fake
 transport and assert on what the client did, not on what a server replied.
 """
 
+import asyncio
+import weakref
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Protocol
 
 import httpx
+
+# Abaixo do keep-alive de 5 s do uvicorn: uma conexão parada nunca é reaproveitada
+# depois que o outro lado já a fechou.
+KEEPALIVE_EXPIRY_SECONDS = 2.0
+
+SharedClients = weakref.WeakKeyDictionary[
+    asyncio.AbstractEventLoop, dict[bool, httpx.AsyncClient]
+]
+_shared_clients: SharedClients = weakref.WeakKeyDictionary()
+
+
+def shared_client(follow_redirects: bool) -> httpx.AsyncClient:
+    loop = asyncio.get_running_loop()
+    clients = _shared_clients.setdefault(loop, {})
+    client = clients.get(follow_redirects)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(
+            follow_redirects=follow_redirects,
+            limits=httpx.Limits(keepalive_expiry=KEEPALIVE_EXPIRY_SECONDS),
+        )
+        clients[follow_redirects] = client
+    return client
 
 
 @dataclass(frozen=True)
@@ -57,12 +81,9 @@ class HttpxTransport:
 
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         self._client = client
-        self._owned = client is None
 
     async def send(self, request: Request) -> RawResponse:
-        client = self._client or httpx.AsyncClient(
-            follow_redirects=request.follow_redirects
-        )
+        client = self._client or shared_client(request.follow_redirects)
         try:
             response = await client.request(
                 request.method,
@@ -80,9 +101,6 @@ class HttpxTransport:
             raise TimeoutError(str(exc)) from exc
         except httpx.ConnectError as exc:
             raise ConnectionError(str(exc)) from exc
-        finally:
-            if self._owned:
-                await client.aclose()
 
         return RawResponse(
             status=response.status_code,
